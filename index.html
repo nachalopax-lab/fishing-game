@@ -1,1 +1,1420 @@
-# fishing-game
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Удачная Рыбалка — Игра для ВК</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            overflow: hidden;
+            background: #0f2942;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #fff;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        #hud {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+            gap: 8px;
+        }
+        .hud-left {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: rgba(10, 25, 47, 0.78);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+        }
+        .top-buttons {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .icon-btn {
+            background: #2688eb;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 20, 38, 0.86);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            z-index: 20;
+            overflow-y: auto;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .card {
+            background: #163252;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 24px;
+            padding: 24px 20px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        h1 {
+            font-size: 26px;
+            margin-bottom: 6px;
+            color: #4fc3f7;
+        }
+        h2 {
+            font-size: 22px;
+            margin-bottom: 12px;
+            color: #4fc3f7;
+        }
+        .subtitle {
+            font-size: 14px;
+            line-height: 1.45;
+            color: #cfd8dc;
+            margin-bottom: 16px;
+        }
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(8, 20, 38, 0.55);
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            font-size: 12px;
+            color: #90caf9;
+        }
+        .stat-item strong {
+            font-size: 18px;
+            color: #ffd54f;
+            margin-top: 2px;
+        }
+        .selected-loc-box {
+            background: rgba(38, 136, 235, 0.18);
+            border: 1px solid rgba(79, 195, 247, 0.4);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+        }
+        .selected-loc-box span {
+            font-size: 13px;
+            color: #b3e5fc;
+            display: block;
+        }
+        .selected-loc-box strong {
+            font-size: 16px;
+            color: #fff;
+        }
+        .score-big {
+            font-size: 40px;
+            font-weight: 800;
+            color: #ffd54f;
+            margin: 8px 0;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 13px 18px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-primary {
+            background: #2688eb;
+            color: #fff;
+        }
+        .btn-location {
+            background: #00897b;
+            color: #fff;
+        }
+        .btn-reward {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: #fff;
+        }
+        .btn-share {
+            background: #4bb34b;
+            color: #fff;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            margin-bottom: 0;
+        }
+        .menu-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .menu-row .btn {
+            margin-bottom: 0;
+            padding: 12px 10px;
+            font-size: 14px;
+        }
+        .loc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .loc-card {
+            background: rgba(8, 20, 38, 0.65);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.1s;
+        }
+        .loc-card.active {
+            border-color: #4fc3f7;
+            background: rgba(38, 136, 235, 0.22);
+        }
+        .loc-card.locked {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .loc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .loc-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .loc-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 10px;
+            background: #2688eb;
+            color: #fff;
+        }
+        .loc-badge.lock {
+            background: #e65100;
+        }
+        .loc-desc {
+            font-size: 13px;
+            color: #b0bec5;
+            margin-bottom: 6px;
+        }
+        .loc-fishes {
+            font-size: 12px;
+            color: #ffd54f;
+        }
+        .fish-guide-group {
+            text-align: left;
+            margin-bottom: 14px;
+            background: rgba(8, 20, 38, 0.5);
+            padding: 10px 12px;
+            border-radius: 14px;
+        }
+        .fish-guide-group h3 {
+            font-size: 15px;
+            color: #4fc3f7;
+            margin-bottom: 6px;
+        }
+        .fish-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .fish-row:last-child {
+            border-bottom: none;
+        }
+        #toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 40;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            max-width: 90%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхняя панель во время игры -->
+    <div id="hud" class="hidden">
+        <div class="hud-left">
+            <div class="badge">🐟 <span id="scoreVal">0</span></div>
+            <div class="badge">⏱ <span id="timeVal">60</span>с</div>
+        </div>
+        <div class="top-buttons">
+            <button type="button" class="icon-btn" id="btnMusicHud" onclick="toggleMusic()" title="Фоновая музыка">🎵</button>
+            <button type="button" class="icon-btn" id="btnSoundHud" onclick="toggleSound()" title="Звуковые эффекты">🔊</button>
+            <button type="button" class="icon-btn" onclick="openLeaderboard(bestScore)" title="Таблица рекордов">🏆</button>
+            <button type="button" class="icon-btn" onclick="returnToMenu()" title="В главное меню">☰</button>
+        </div>
+    </div>
+
+    <!-- Главное меню -->
+    <div id="mainMenuScreen" class="overlay">
+        <div class="card">
+            <h1>🎣 Удачная Рыбалка</h1>
+            <p class="subtitle">Забрасывайте крючок, открывайте новые водоёмы и ставьте рекорды среди друзей ВКонтакте!</p>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span>Рекорд захода</span>
+                    <strong id="menuBestScore">0</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Общий улов</span>
+                    <strong id="menuTotalScore">0</strong>
+                </div>
+            </div>
+
+            <div class="selected-loc-box">
+                <div>
+                    <span>Выбранная локация:</span>
+                    <strong id="menuSelectedLocName">🌲 Лесное озеро</strong>
+                </div>
+                <button type="button" class="btn btn-location" style="width:auto; margin:0; padding:8px 14px; font-size:13px;" onclick="openLocationsModal()">Сменить</button>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="startGame()">▶ Начать рыбалку</button>
+            <button type="button" class="btn btn-location" onclick="openLocationsModal()">🗺 Локации (4)</button>
+
+            <div class="menu-row">
+                <button type="button" class="btn btn-secondary" onclick="openFishGuide()">📖 Виды рыб</button>
+                <button type="button" class="btn btn-secondary" onclick="openLeaderboard(bestScore)">🏆 Рекорды</button>
+            </div>
+            <div class="menu-row">
+                <button type="button" class="btn btn-secondary" id="btnMenuMusic" onclick="toggleMusic()">🎵 Музыка: Вкл</button>
+                <button type="button" class="btn btn-secondary" id="btnMenuSound" onclick="toggleSound()">🔊 Эффекты: Вкл</button>
+            </div>
+            <button type="button" class="btn btn-share" onclick="shareResult(bestScore)">📢 Поделиться игрой</button>
+        </div>
+    </div>
+
+    <!-- Окно выбора локаций -->
+    <div id="locationsScreen" class="overlay hidden">
+        <div class="card">
+            <h2>🗺 Выбор локации</h2>
+            <p class="subtitle">Набирайте общий улов за все рыбалки, чтобы открывать редкие водоёмы.</p>
+            <div class="loc-list" id="locationsList"></div>
+            <button type="button" class="btn btn-primary" onclick="closeSubScreens()">Готово</button>
+        </div>
+    </div>
+
+    <!-- Справочник рыб -->
+    <div id="fishGuideScreen" class="overlay hidden">
+        <div class="card">
+            <h2>📖 Энциклопедия улова</h2>
+            <p class="subtitle">В каждом водоёме обитают свои виды рыб.</p>
+            <div id="fishGuideContent"></div>
+            <button type="button" class="btn btn-primary" onclick="closeSubScreens()">Назад в меню</button>
+        </div>
+    </div>
+
+    <!-- Экран окончания игры -->
+    <div id="gameOverScreen" class="overlay hidden">
+        <div class="card">
+            <h2>Время вышло!</h2>
+            <p class="subtitle" style="margin-bottom:4px;">Ваш улов за этот заход:</p>
+            <div class="score-big" id="finalScore">0</div>
+            <p class="subtitle" id="bestScoreText" style="margin-bottom:14px;">Лучший результат: 0</p>
+
+            <button type="button" class="btn btn-reward" id="btnRewardTime" onclick="claimRewardTime()">🎬 +20 сек за рекламу</button>
+            <button type="button" class="btn btn-share" onclick="shareResult(score)">📢 Поделиться рекордом</button>
+            <button type="button" class="btn btn-primary" onclick="restartGame()">🔄 Рыбачить снова</button>
+            <button type="button" class="btn btn-secondary" onclick="returnToMenu()">☰ В главное меню</button>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // ==========================================
+        // 1. ЗВУКОВОЙ ДВИЖОК И СПОКОЙНАЯ МУЗЫКА (WEB AUDIO API)
+        // ==========================================
+        let soundEnabled = true;
+        let musicEnabled = true;
+        try {
+            if (localStorage.getItem('fishing_sound') === '0') soundEnabled = false;
+            if (localStorage.getItem('fishing_music') === '0') musicEnabled = false;
+        } catch (e) {}
+
+        let audioCtx = null;
+        let musicTimer = null;
+        let musicStep = 0;
+
+        // Спокойная пентатоника (C major / A minor) для расслабляющей мелодии
+        const AMBIENT_NOTES = [
+            261.63, 329.63, 392.00, 493.88, 523.25,
+            392.00, 329.63, 293.66, 220.00, 261.63,
+            329.63, 392.00, 440.00, 392.00, 329.63, 293.66
+        ];
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(function () {});
+            }
+            return audioCtx;
+        }
+
+        function playMusicNote(freq) {
+            if (!musicEnabled) return;
+            const ctxA = getAudioCtx();
+            if (!ctxA || ctxA.state !== 'running') return;
+
+            const now = ctxA.currentTime;
+            const osc = ctxA.createOscillator();
+            const filter = ctxA.createBiquadFilter();
+            const gain = ctxA.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+
+            // Мягкий фильтр низких частот для тёплого звучания электропиано / арфы
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(650, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.032, now + 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctxA.destination);
+
+            osc.start(now);
+            osc.stop(now + 2.5);
+        }
+
+        function startAmbientMusic() {
+            if (musicTimer || !musicEnabled) return;
+            getAudioCtx();
+            musicTimer = setInterval(function () {
+                if (!musicEnabled) return;
+                const freq = AMBIENT_NOTES[musicStep % AMBIENT_NOTES.length];
+                playMusicNote(freq);
+                // Периодически добавляем мягкую басовую ноту на октаву ниже
+                if (musicStep % 4 === 0) {
+                    playMusicNote(freq * 0.5);
+                }
+                musicStep++;
+            }, 1350);
+        }
+
+        function stopAmbientMusic() {
+            if (musicTimer) {
+                clearInterval(musicTimer);
+                musicTimer = null;
+            }
+        }
+
+        // Автозапуск музыки при первом клике/касании пользователя по экрану
+        function unlockAudioOnGesture() {
+            getAudioCtx();
+            if (musicEnabled && !musicTimer) {
+                startAmbientMusic();
+            }
+        }
+        window.addEventListener('pointerdown', unlockAudioOnGesture, { once: false });
+
+        function updateAudioButtons() {
+            const hudSoundBtn = document.getElementById('btnSoundHud');
+            const menuSoundBtn = document.getElementById('btnMenuSound');
+            if (hudSoundBtn) hudSoundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (menuSoundBtn) menuSoundBtn.textContent = soundEnabled ? '🔊 Эффекты: Вкл' : '🔇 Эффекты: Выкл';
+
+            const hudMusicBtn = document.getElementById('btnMusicHud');
+            const menuMusicBtn = document.getElementById('btnMenuMusic');
+            if (hudMusicBtn) hudMusicBtn.textContent = musicEnabled ? '🎵' : '🎶';
+            if (hudMusicBtn) hudMusicBtn.style.opacity = musicEnabled ? '1' : '0.55';
+            if (menuMusicBtn) menuMusicBtn.textContent = musicEnabled ? '🎵 Музыка: Вкл' : '🎵 Музыка: Выкл';
+        }
+
+        window.toggleSound = function () {
+            soundEnabled = !soundEnabled;
+            try { localStorage.setItem('fishing_sound', soundEnabled ? '1' : '0'); } catch (e) {}
+            updateAudioButtons();
+            if (soundEnabled) playSound('click');
+        };
+
+        window.toggleMusic = function () {
+            musicEnabled = !musicEnabled;
+            try { localStorage.setItem('fishing_music', musicEnabled ? '1' : '0'); } catch (e) {}
+            updateAudioButtons();
+            if (musicEnabled) {
+                startAmbientMusic();
+                playMusicNote(329.63);
+            } else {
+                stopAmbientMusic();
+            }
+        };
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            const ctxA = getAudioCtx();
+            if (!ctxA) return;
+            const now = ctxA.currentTime;
+
+            if (type === 'click') {
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+                gain.gain.setValueAtTime(0.10, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.connect(gain);
+                gain.connect(ctxA.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            }
+            else if (type === 'cast') {
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(360, now);
+                osc.frequency.exponentialRampToValueAtTime(130, now + 0.22);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                osc.connect(gain);
+                gain.connect(ctxA.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            }
+            else if (type === 'splash') {
+                const bufferSize = Math.floor(ctxA.sampleRate * 0.24);
+                const buffer = ctxA.createBuffer(1, bufferSize, ctxA.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctxA.sampleRate * 0.06));
+                }
+                const noise = ctxA.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = ctxA.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(550, now);
+                filter.Q.setValueAtTime(1.4, now);
+
+                const gain = ctxA.createGain();
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctxA.destination);
+                noise.start(now);
+            }
+            else if (type === 'bite') {
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(580, now + 0.11);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(ctxA.destination);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+            else if (type === 'catch' || type === 'rare') {
+                const notes = type === 'rare' ? [523.25, 659.25, 783.99, 1046.50] : [523.25, 659.25, 783.99];
+                notes.forEach(function (freq, idx) {
+                    const osc = ctxA.createOscillator();
+                    const gain = ctxA.createGain();
+                    osc.type = 'sine';
+                    const t = now + idx * 0.075;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.13, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+                    osc.connect(gain);
+                    gain.connect(ctxA.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.22);
+                });
+            }
+            else if (type === 'tick') {
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(840, now);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                osc.connect(gain);
+                gain.connect(ctxA.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+            else if (type === 'gameover') {
+                const notes = [440, 392, 349.23, 293.66];
+                notes.forEach(function (freq, idx) {
+                    const osc = ctxA.createOscillator();
+                    const gain = ctxA.createGain();
+                    osc.type = 'triangle';
+                    const t = now + idx * 0.13;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.12, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+                    osc.connect(gain);
+                    gain.connect(ctxA.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.26);
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. ДАННЫЕ ЛОКАЦИЙ И ВИДОВ РЫБ
+        // ==========================================
+        const LOCATIONS = [
+            {
+                id: 'lake',
+                name: '🌲 Лесное озеро',
+                unlockScore: 0,
+                desc: 'Тихий лесной пруд с прозрачной водой и мирной рыбой.',
+                skyTop: '#1e3c72',
+                skyBottom: '#4ca1af',
+                waterTop: '#0288d1',
+                waterMid: '#01579b',
+                waterBottom: '#081c33',
+                sunColor: 'rgba(255, 236, 179, 0.85)',
+                scenery: 'forest',
+                fishes: [
+                    { name: 'Карась', points: 15, speed: 85, radius: 18, color: '#ffb74d', fin: '#e65100', weight: 1.0 },
+                    { name: 'Окунь', points: 30, speed: 135, radius: 22, color: '#81c784', fin: '#2e7d32', weight: 1.2 },
+                    { name: 'Щука', points: 60, speed: 200, radius: 28, color: '#4dd0e1', fin: '#00838f', weight: 1.45 },
+                    { name: 'Золотой карп', points: 120, speed: 255, radius: 20, color: '#ffd54f', fin: '#ff6f00', weight: 1.3 }
+                ]
+            },
+            {
+                id: 'river',
+                name: '⛰ Горная река',
+                unlockScore: 250,
+                desc: 'Бурный поток у подножия снежных вершин. Рыба здесь быстрее!',
+                skyTop: '#2c3e50',
+                skyBottom: '#89f7fe',
+                waterTop: '#00acc1',
+                waterMid: '#006064',
+                waterBottom: '#00251a',
+                sunColor: 'rgba(255, 255, 255, 0.9)',
+                scenery: 'mountains',
+                fishes: [
+                    { name: 'Хариус', points: 25, speed: 120, radius: 18, color: '#90caf9', fin: '#1565c0', weight: 1.05 },
+                    { name: 'Радужная форель', points: 45, speed: 175, radius: 23, color: '#f48fb1', fin: '#ad1457', weight: 1.25 },
+                    { name: 'Сибирский осётр', points: 90, speed: 220, radius: 30, color: '#b0bec5', fin: '#37474f', weight: 1.55 },
+                    { name: 'Царский таймень', points: 160, speed: 280, radius: 25, color: '#ff8a65', fin: '#bf360c', weight: 1.4 }
+                ]
+            },
+            {
+                id: 'tropics',
+                name: '🏝 Тропическая лагуна',
+                unlockScore: 700,
+                desc: 'Лазурный коралловый риф с экзотическими обитателями.',
+                skyTop: '#ff7e5f',
+                skyBottom: '#feb47b',
+                waterTop: '#00e5ff',
+                waterMid: '#0091ea',
+                waterBottom: '#01579b',
+                sunColor: 'rgba(255, 245, 157, 0.95)',
+                scenery: 'tropics',
+                fishes: [
+                    { name: 'Рыба-клоун', points: 35, speed: 130, radius: 16, color: '#ff7043', fin: '#ffffff', weight: 1.0 },
+                    { name: 'Барракуда', points: 70, speed: 225, radius: 26, color: '#cfd8dc', fin: '#546e7a', weight: 1.3 },
+                    { name: 'Морской скат', points: 110, speed: 180, radius: 31, color: '#9575cd', fin: '#4527a0', weight: 1.6 },
+                    { name: 'Голубой марлин', points: 210, speed: 310, radius: 27, color: '#40c4ff', fin: '#01579b', weight: 1.45 }
+                ]
+            },
+            {
+                id: 'abyss',
+                name: '🌌 Ночная бездна',
+                unlockScore: 1500,
+                desc: 'Таинственные глубины под звёздным небом со светящимися гигантами.',
+                skyTop: '#090a0f',
+                skyBottom: '#1b2735',
+                waterTop: '#1a237e',
+                waterMid: '#0d133d',
+                waterBottom: '#030511',
+                sunColor: 'rgba(225, 245, 254, 0.9)',
+                scenery: 'night',
+                fishes: [
+                    { name: 'Неоновая тетра', points: 50, speed: 155, radius: 17, color: '#00e676', fin: '#00b0ff', weight: 1.05 },
+                    { name: 'Рыба-удильщик', points: 100, speed: 195, radius: 25, color: '#ce93d8', fin: '#6a1b9a', weight: 1.35 },
+                    { name: 'Гигантский тунец', points: 175, speed: 265, radius: 32, color: '#80deea', fin: '#006064', weight: 1.6 },
+                    { name: 'Левиафан', points: 300, speed: 330, radius: 29, color: '#ffd740', fin: '#ff3d00', weight: 1.5 }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 3. СОХРАНЕНИЕ ПРОГРЕССА И VK BRIDGE
+        // ==========================================
+        let bestScore = 0;
+        let totalScore = 0;
+        let currentLocId = 'lake';
+
+        try {
+            bestScore = parseInt(localStorage.getItem('fishing_best_score') || '0', 10);
+            totalScore = parseInt(localStorage.getItem('fishing_total_score') || '0', 10);
+            currentLocId = localStorage.getItem('fishing_loc_id') || 'lake';
+        } catch (e) {}
+
+        function getCurrentLocation() {
+            return LOCATIONS.find(function (l) { return l.id === currentLocId; }) || LOCATIONS[0];
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('fishing_best_score', bestScore);
+                localStorage.setItem('fishing_total_score', totalScore);
+                localStorage.setItem('fishing_loc_id', currentLocId);
+            } catch (e) {}
+        }
+
+        function initVKBridge() {
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
+            script.async = true;
+            script.onload = function () {
+                if (typeof vkBridge !== 'undefined') {
+                    vkBridge.send('VKWebAppInit').catch(function () {});
+                }
+            };
+            script.onerror = function () {};
+            document.head.appendChild(script);
+        }
+        initVKBridge();
+
+        function hasVK() {
+            return typeof vkBridge !== 'undefined' && window.location.search.includes('vk_');
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            toast.textContent = text;
+            toast.style.opacity = '1';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(function () {
+                toast.style.opacity = '0';
+            }, 2500);
+        }
+
+        window.openLeaderboard = function (currentResult) {
+            playSound('click');
+            if (hasVK()) {
+                vkBridge.send('VKWebAppShowLeaderBoardBox', {
+                    user_result: Number(currentResult || 0)
+                }).catch(function () {
+                    showToast('Рекорды заработают после включения в настройках приложения ВК');
+                });
+            } else {
+                showToast('Ваш рекорд: ' + bestScore + ' очков (в ВК откроется общая таблица)');
+            }
+        };
+
+        window.shareResult = function (scoreToShare) {
+            playSound('click');
+            if (hasVK()) {
+                vkBridge.send('VKWebAppShare', {
+                    link: window.location.href
+                }).catch(function () {});
+            } else {
+                showToast('Поделиться: Мой рекорд в «Удачной Рыбалке» — ' + (scoreToShare || 0) + ' очков!');
+            }
+        };
+
+        function showVKAd(adFormat, onSuccess) {
+            if (hasVK()) {
+                vkBridge.send('VKWebAppShowNativeAds', {
+                    ad_format: adFormat
+                }).then(function (data) {
+                    if (data && data.result && onSuccess) onSuccess();
+                }).catch(function () {
+                    showToast('Реклама сейчас недоступна');
+                });
+            } else {
+                showToast('[Тест] Просмотр рекламы (' + adFormat + ')...');
+                if (onSuccess) setTimeout(onSuccess, 600);
+            }
+        }
+
+        // ==========================================
+        // 4. ИНТЕРФЕЙС МЕНЮ И ЭКРАНОВ
+        // ==========================================
+        function updateMenuUI() {
+            document.getElementById('menuBestScore').textContent = bestScore;
+            document.getElementById('menuTotalScore').textContent = totalScore;
+            document.getElementById('menuSelectedLocName').textContent = getCurrentLocation().name;
+            updateAudioButtons();
+        }
+
+        window.openLocationsModal = function () {
+            playSound('click');
+            const list = document.getElementById('locationsList');
+            list.innerHTML = '';
+
+            LOCATIONS.forEach(function (loc) {
+                const unlocked = totalScore >= loc.unlockScore;
+                const isSelected = loc.id === currentLocId;
+                const card = document.createElement('div');
+                card.className = 'loc-card' + (isSelected ? ' active' : '') + (!unlocked ? ' locked' : '');
+
+                const badgeText = unlocked
+                    ? (isSelected ? 'Выбрано' : 'Открыто')
+                    : ('🔒 Нужно ' + loc.unlockScore + ' очков');
+
+                const fishNames = loc.fishes.map(function (f) { return f.name; }).join(', ');
+
+                card.innerHTML =
+                    '<div class="loc-header">' +
+                        '<span class="loc-title">' + loc.name + '</span>' +
+                        '<span class="loc-badge ' + (!unlocked ? 'lock' : '') + '">' + badgeText + '</span>' +
+                    '</div>' +
+                    '<div class="loc-desc">' + loc.desc + '</div>' +
+                    '<div class="loc-fishes">Обитатели: ' + fishNames + '</div>';
+
+                card.onclick = function () {
+                    if (!unlocked) {
+                        playSound('tick');
+                        showToast('Наберите ещё ' + (loc.unlockScore - totalScore) + ' общих очков, чтобы открыть эту локацию!');
+                        return;
+                    }
+                    playSound('click');
+                    currentLocId = loc.id;
+                    saveProgress();
+                    initEntities();
+                    updateMenuUI();
+                    openLocationsModal();
+                };
+
+                list.appendChild(card);
+            });
+
+            document.getElementById('mainMenuScreen').classList.add('hidden');
+            document.getElementById('locationsScreen').classList.remove('hidden');
+        };
+
+        window.openFishGuide = function () {
+            playSound('click');
+            const container = document.getElementById('fishGuideContent');
+            container.innerHTML = '';
+
+            LOCATIONS.forEach(function (loc) {
+                const group = document.createElement('div');
+                group.className = 'fish-guide-group';
+                let rowsHtml = '';
+                loc.fishes.forEach(function (f) {
+                    rowsHtml +=
+                        '<div class="fish-row">' +
+                            '<span>🐟 ' + f.name + '</span>' +
+                            '<strong style="color:#ffd54f;">+' + f.points + ' очков</strong>' +
+                        '</div>';
+                });
+                group.innerHTML = '<h3>' + loc.name + '</h3>' + rowsHtml;
+                container.appendChild(group);
+            });
+
+            document.getElementById('mainMenuScreen').classList.add('hidden');
+            document.getElementById('fishGuideScreen').classList.remove('hidden');
+        };
+
+        window.closeSubScreens = function () {
+            playSound('click');
+            document.getElementById('locationsScreen').classList.add('hidden');
+            document.getElementById('fishGuideScreen').classList.add('hidden');
+            document.getElementById('mainMenuScreen').classList.remove('hidden');
+        };
+
+        window.returnToMenu = function () {
+            playSound('click');
+            gameState = 'MENU';
+            hook.state = 'IDLE';
+            hook.caughtFish = null;
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('locationsScreen').classList.add('hidden');
+            document.getElementById('fishGuideScreen').classList.add('hidden');
+            updateMenuUI();
+            document.getElementById('mainMenuScreen').classList.remove('hidden');
+        };
+
+        // ==========================================
+        // 5. ИГРОВАЯ ЛОГИКА И ОТРИСОВКА
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let waterLevel = height * 0.28;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            waterLevel = height * 0.28;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let gameState = 'MENU';
+        let score = 0;
+        let timeLeft = 60;
+        let lastTime = performance.now();
+        let timerAccum = 0;
+        let rewardUsedThisRun = false;
+
+        const boat = {
+            x: width / 2,
+            swingAngle: 0,
+            swingSpeed: 1.8
+        };
+
+        const hook = {
+            state: 'IDLE',
+            x: width / 2,
+            y: waterLevel + 20,
+            angle: 0,
+            speed: 560,
+            caughtFish: null,
+            inWater: false
+        };
+
+        let fishes = [];
+        let bubbles = [];
+        let floatingTexts = [];
+        let ripples = [];
+        let stars = [];
+
+        for (let s = 0; s < 35; s++) {
+            stars.push({
+                x: Math.random(),
+                y: Math.random() * 0.25,
+                r: 1 + Math.random() * 1.5
+            });
+        }
+
+        function spawnFish() {
+            const loc = getCurrentLocation();
+            const pool = loc.fishes;
+            const type = pool[Math.floor(Math.random() * pool.length)];
+            const fromLeft = Math.random() > 0.5;
+            const minY = waterLevel + 55;
+            const maxY = height - 45;
+            fishes.push({
+                name: type.name,
+                points: type.points,
+                speed: type.speed,
+                radius: type.radius,
+                color: type.color,
+                fin: type.fin,
+                weight: type.weight,
+                x: fromLeft ? -45 : width + 45,
+                y: minY + Math.random() * Math.max(50, maxY - minY),
+                dir: fromLeft ? 1 : -1,
+                wobble: Math.random() * Math.PI * 2
+            });
+        }
+
+        function initEntities() {
+            fishes = [];
+            bubbles = [];
+            floatingTexts = [];
+            ripples = [];
+            for (let i = 0; i < 9; i++) spawnFish();
+            for (let i = 0; i < 20; i++) {
+                bubbles.push({
+                    x: Math.random() * width,
+                    y: waterLevel + Math.random() * (height - waterLevel),
+                    r: 2 + Math.random() * 4,
+                    speed: 20 + Math.random() * 40
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text) {
+            floatingTexts.push({ x: x, y: y, text: text, alpha: 1 });
+        }
+
+        function addRipple(x) {
+            ripples.push({ x: x, y: waterLevel, r: 4, alpha: 0.9 });
+        }
+
+        function castHook() {
+            if (gameState === 'PLAYING' && hook.state === 'IDLE') {
+                hook.state = 'DROPPING';
+                hook.inWater = hook.y >= waterLevel;
+                playSound('cast');
+            }
+        }
+
+        canvas.addEventListener('mousedown', castHook);
+        canvas.addEventListener('touchstart', function (e) {
+            e.preventDefault();
+            castHook();
+        }, { passive: false });
+
+        window.addEventListener('keydown', function (e) {
+            if (e.code === 'Space' || e.code === 'ArrowDown') castHook();
+        });
+
+        function update(dt) {
+            for (let i = 0; i < bubbles.length; i++) {
+                const b = bubbles[i];
+                b.y -= b.speed * dt;
+                if (b.y < waterLevel) {
+                    b.y = height + 10;
+                    b.x = Math.random() * width;
+                }
+            }
+
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].r += 55 * dt;
+                ripples[i].alpha -= 1.3 * dt;
+                if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                floatingTexts[i].y -= 45 * dt;
+                floatingTexts[i].alpha -= 0.9 * dt;
+                if (floatingTexts[i].alpha <= 0) floatingTexts.splice(i, 1);
+            }
+
+            boat.x = width / 2;
+            const rodTipX = boat.x + 45;
+            const rodTipY = waterLevel - 45;
+
+            if (gameState !== 'PLAYING') {
+                boat.swingAngle += boat.swingSpeed * dt * 0.6;
+                hook.angle = Math.sin(boat.swingAngle) * 0.8;
+                hook.x = rodTipX + Math.sin(hook.angle) * 55;
+                hook.y = rodTipY + Math.cos(hook.angle) * 55;
+            } else {
+                timerAccum += dt;
+                if (timerAccum >= 1) {
+                    timerAccum -= 1;
+                    timeLeft--;
+                    document.getElementById('timeVal').textContent = timeLeft;
+                    if (timeLeft > 0 && timeLeft <= 5) {
+                        playSound('tick');
+                    }
+                    if (timeLeft <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+
+                if (hook.state === 'IDLE') {
+                    boat.swingAngle += boat.swingSpeed * dt;
+                    hook.angle = Math.sin(boat.swingAngle) * 1.15;
+                    const ropeLen = 55;
+                    hook.x = rodTipX + Math.sin(hook.angle) * ropeLen;
+                    hook.y = rodTipY + Math.cos(hook.angle) * ropeLen;
+                    hook.inWater = false;
+                } else if (hook.state === 'DROPPING') {
+                    const prevY = hook.y;
+                    hook.x += Math.sin(hook.angle) * hook.speed * dt;
+                    hook.y += Math.cos(hook.angle) * hook.speed * dt;
+
+                    if (prevY < waterLevel && hook.y >= waterLevel && !hook.inWater) {
+                        hook.inWater = true;
+                        playSound('splash');
+                        addRipple(hook.x);
+                    }
+
+                    if (hook.x < 15 || hook.x > width - 15 || hook.y > height - 15) {
+                        hook.state = 'RETRIEVING';
+                    }
+
+                    for (let i = 0; i < fishes.length; i++) {
+                        const f = fishes[i];
+                        const dist = Math.hypot(hook.x - f.x, hook.y - f.y);
+                        if (dist < f.radius + 14) {
+                            hook.caughtFish = f;
+                            fishes.splice(i, 1);
+                            hook.state = 'RETRIEVING';
+                            playSound('bite');
+                            spawnFish();
+                            break;
+                        }
+                    }
+                } else if (hook.state === 'RETRIEVING') {
+                    const prevY = hook.y;
+                    const pullSpeed = hook.caughtFish ? (hook.speed / hook.caughtFish.weight) : hook.speed * 1.3;
+                    const dx = rodTipX - hook.x;
+                    const dy = rodTipY - hook.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (prevY >= waterLevel && hook.y < waterLevel && hook.inWater) {
+                        hook.inWater = false;
+                        if (hook.caughtFish) {
+                            playSound('splash');
+                            addRipple(hook.x);
+                        }
+                    }
+
+                    if (dist < 60) {
+                        if (hook.caughtFish) {
+                            score += hook.caughtFish.points;
+                            totalScore += hook.caughtFish.points;
+                            saveProgress();
+                            document.getElementById('scoreVal').textContent = score;
+                            addFloatingText(rodTipX, rodTipY - 20, '+' + hook.caughtFish.points + ' (' + hook.caughtFish.name + ')');
+                            playSound(hook.caughtFish.points >= 100 ? 'rare' : 'catch');
+                            hook.caughtFish = null;
+                        }
+                        hook.state = 'IDLE';
+                    } else {
+                        hook.x += (dx / dist) * pullSpeed * dt;
+                        hook.y += (dy / dist) * pullSpeed * dt;
+                    }
+                }
+            }
+
+            for (let i = fishes.length - 1; i >= 0; i--) {
+                const f = fishes[i];
+                f.x += f.dir * f.speed * dt;
+                f.wobble += 6 * dt;
+                f.y += Math.sin(f.wobble) * 0.4;
+                if (f.x < -85 || f.x > width + 85) {
+                    fishes.splice(i, 1);
+                }
+            }
+            while (fishes.length < 9) spawnFish();
+        }
+
+        function drawScenery(loc) {
+            if (loc.scenery === 'night') {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                for (let i = 0; i < stars.length; i++) {
+                    ctx.beginPath();
+                    ctx.arc(stars[i].x * width, stars[i].y * height, stars[i].r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (loc.scenery === 'mountains') {
+                ctx.fillStyle = 'rgba(236, 239, 241, 0.35)';
+                ctx.beginPath();
+                ctx.moveTo(0, waterLevel);
+                ctx.lineTo(width * 0.22, waterLevel * 0.28);
+                ctx.lineTo(width * 0.48, waterLevel);
+                ctx.lineTo(width * 0.75, waterLevel * 0.22);
+                ctx.lineTo(width, waterLevel);
+                ctx.closePath();
+                ctx.fill();
+            } else if (loc.scenery === 'forest') {
+                ctx.fillStyle = 'rgba(13, 43, 29, 0.45)';
+                for (let x = 20; x < width; x += 55) {
+                    const h = 30 + (x % 3) * 14;
+                    ctx.beginPath();
+                    ctx.moveTo(x - 18, waterLevel);
+                    ctx.lineTo(x, waterLevel - h);
+                    ctx.lineTo(x + 18, waterLevel);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (loc.scenery === 'tropics') {
+                ctx.fillStyle = 'rgba(255, 224, 130, 0.35)';
+                ctx.beginPath();
+                ctx.arc(width * 0.12, waterLevel + 10, 75, Math.PI, 0);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(62, 39, 35, 0.6)';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(width * 0.1, waterLevel - 10);
+                ctx.quadraticCurveTo(width * 0.12, waterLevel - 55, width * 0.16, waterLevel - 75);
+                ctx.stroke();
+            }
+        }
+
+        function drawFish(f, x, y, dir, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (angle) ctx.rotate(angle);
+            ctx.scale(dir, 1);
+
+            ctx.fillStyle = f.fin;
+            ctx.beginPath();
+            ctx.moveTo(-f.radius * 0.8, 0);
+            ctx.lineTo(-f.radius * 1.6, -f.radius * 0.65);
+            ctx.lineTo(-f.radius * 1.6, f.radius * 0.65);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = f.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, f.radius * 1.2, f.radius * 0.72, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(f.radius * 0.6, -f.radius * 0.15, f.radius * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.arc(f.radius * 0.68, -f.radius * 0.15, f.radius * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            const loc = getCurrentLocation();
+
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, waterLevel);
+            skyGrad.addColorStop(0, loc.skyTop);
+            skyGrad.addColorStop(1, loc.skyBottom);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, waterLevel);
+
+            ctx.fillStyle = loc.sunColor;
+            ctx.beginPath();
+            ctx.arc(width * 0.82, waterLevel * 0.38, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawScenery(loc);
+
+            const waterGrad = ctx.createLinearGradient(0, waterLevel, 0, height);
+            waterGrad.addColorStop(0, loc.waterTop);
+            waterGrad.addColorStop(0.5, loc.waterMid);
+            waterGrad.addColorStop(1, loc.waterBottom);
+            ctx.fillStyle = waterGrad;
+            ctx.fillRect(0, waterLevel, width, height - waterLevel);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, waterLevel);
+            ctx.lineTo(width, waterLevel);
+            ctx.stroke();
+
+            for (let i = 0; i < ripples.length; i++) {
+                const rp = ripples[i];
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, ' + Math.max(0, rp.alpha) + ')';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.25, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            for (let i = 0; i < bubbles.length; i++) {
+                ctx.beginPath();
+                ctx.arc(bubbles[i].x, bubbles[i].y, bubbles[i].r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const bx = width / 2;
+            const by = waterLevel;
+
+            ctx.fillStyle = '#d84315';
+            ctx.beginPath();
+            ctx.moveTo(bx - 55, by - 12);
+            ctx.lineTo(bx + 55, by - 12);
+            ctx.lineTo(bx + 38, by + 10);
+            ctx.lineTo(bx - 38, by + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffcc80';
+            ctx.beginPath();
+            ctx.arc(bx + 5, by - 36, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#37474f';
+            ctx.fillRect(bx - 4, by - 27, 18, 15);
+
+            const rodTipX = bx + 45;
+            const rodTipY = by - 45;
+            ctx.strokeStyle = '#ffe082';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(bx + 10, by - 22);
+            ctx.lineTo(rodTipX, rodTipY);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(rodTipX, rodTipY);
+            ctx.lineTo(hook.x, hook.y);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#eceff1';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(hook.x, hook.y + 4, 6, 0, Math.PI, false);
+            ctx.stroke();
+
+            if (hook.caughtFish) {
+                drawFish(hook.caughtFish, hook.x, hook.y + 12, 1, -Math.PI / 2);
+            }
+
+            for (let i = 0; i < fishes.length; i++) {
+                drawFish(fishes[i], fishes[i].x, fishes[i].y, fishes[i].dir, 0);
+            }
+
+            for (let i = 0; i < floatingTexts.length; i++) {
+                const ft = floatingTexts[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.fillStyle = '#ffd54f';
+                ctx.font = 'bold 19px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+        }
+
+        function loop(timestamp) {
+            const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTime) / 1000));
+            lastTime = timestamp;
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // ==========================================
+        // 6. ЗАПУСК И ЗАВЕРШЕНИЕ РАУНДА
+        // ==========================================
+        window.startGame = function () {
+            playSound('click');
+            if (musicEnabled && !musicTimer) startAmbientMusic();
+            score = 0;
+            timeLeft = 60;
+            timerAccum = 0;
+            rewardUsedThisRun = false;
+            hook.state = 'IDLE';
+            hook.caughtFish = null;
+            document.getElementById('scoreVal').textContent = score;
+            document.getElementById('timeVal').textContent = timeLeft;
+            document.getElementById('btnRewardTime').classList.remove('hidden');
+            document.getElementById('mainMenuScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            initEntities();
+            gameState = 'PLAYING';
+        };
+
+        window.restartGame = function () {
+            playSound('click');
+            if (hasVK()) {
+                showVKAd('interstitial', window.startGame);
+            } else {
+                window.startGame();
+            }
+        };
+
+        window.claimRewardTime = function () {
+            playSound('click');
+            if (rewardUsedThisRun) return;
+            showVKAd('reward', function () {
+                rewardUsedThisRun = true;
+                timeLeft = 20;
+                timerAccum = 0;
+                document.getElementById('timeVal').textContent = timeLeft;
+                document.getElementById('btnRewardTime').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                gameState = 'PLAYING';
+            });
+        };
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            playSound('gameover');
+            if (score > bestScore) {
+                bestScore = score;
+            }
+            saveProgress();
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('bestScoreText').textContent = 'Лучший результат: ' + bestScore + ' | Общий улов: ' + totalScore;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+
+            if (hasVK() && score > 0) {
+                vkBridge.send('VKWebAppShowLeaderBoardBox', {
+                    user_result: Number(score)
+                }).catch(function () {});
+            }
+        }
+
+        updateMenuUI();
+        initEntities();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
